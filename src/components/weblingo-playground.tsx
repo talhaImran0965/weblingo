@@ -4,6 +4,14 @@
 import { generateCodeSuggestions } from "@/ai/flows/generate-code-suggestions";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -110,12 +118,29 @@ export function WeblingoPlayground() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button asChild variant="outline" size="sm">
-                <a href="https://weblingo.dev/docs" target="_blank" rel="noopener noreferrer">
-                  <BookText />
-                  Docs
-                </a>
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <BookText />
+                    Docs
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>How to use Weblingo Playground</DialogTitle>
+                    <DialogDescription>
+                      Here's a quick guide to get you started.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <p>1. Select an example from the dropdown to see how it works.</p>
+                    <p>2. Edit the code in the text area. The live preview will update automatically.</p>
+                    <p>3. Click the <Sparkles className="inline-block h-4 w-4" /> button to get AI-powered code suggestions.</p>
+                    <p>4. Click the <Play className="inline-block h-4 w-4" /> button to see a fullscreen preview.</p>
+                    <p>5. Click the <Download className="inline-block h-4 w-4" /> button to download your code.</p>
+                  </div>
+                </DialogContent>
+              </Dialog>
             <Button variant="outline" size="sm" onClick={handleSuggestCode} disabled={isAiLoading}>
               {isAiLoading ? <Loader2 className="animate-spin" /> : <Sparkles />}
               Suggest
