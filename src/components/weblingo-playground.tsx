@@ -1,3 +1,4 @@
+
 "use client";
 
 import { generateCodeSuggestions } from "@/ai/flows/generate-code-suggestions";
@@ -12,7 +13,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { examples, placeholderApp, type ExampleApp } from "@/lib/weblingo-examples";
-import { Download, Loader2, Sparkles, Terminal } from "lucide-react";
+import { Download, Loader2, Sparkles, Terminal, Play, X } from "lucide-react";
 import React, { useEffect, useState, useTransition } from "react";
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -35,6 +36,7 @@ export function WeblingoPlayground() {
   const [isAiLoading, startAiTransition] = useTransition();
   const { toast } = useToast();
   const debouncedCode = useDebounce(code, 500);
+  const [isPreviewFullScreen, setIsPreviewFullScreen] = useState(false);
 
   useEffect(() => {
     const matchingExample = examples.find((ex) => ex.code === debouncedCode);
@@ -130,13 +132,31 @@ export function WeblingoPlayground() {
       </div>
 
       <div className="flex flex-col h-screen bg-muted/30">
-        <header className="flex items-center p-3 border-b shrink-0 bg-card h-16">
+        <header className="flex items-center justify-between p-3 border-b shrink-0 bg-card h-16">
           <h2 className="font-semibold text-lg">Live Preview</h2>
+          <Button variant="ghost" size="icon" onClick={() => setIsPreviewFullScreen(true)}>
+            <Play className="h-5 w-5" />
+            <span className="sr-only">Enter fullscreen preview</span>
+          </Button>
         </header>
         <main className="flex-1 relative overflow-auto">
           {Preview ? <div className="transition-opacity duration-300 animate-in fade-in"><Preview /></div> : <div className="p-8">Select an example to see the preview.</div>}
         </main>
       </div>
+      
+      {isPreviewFullScreen && Preview && (
+        <div className="fixed inset-0 z-50 bg-background animate-in fade-in">
+          <header className="absolute top-0 right-0 p-2">
+            <Button variant="ghost" size="icon" onClick={() => setIsPreviewFullScreen(false)}>
+              <X className="h-6 w-6" />
+              <span className="sr-only">Exit fullscreen preview</span>
+            </Button>
+          </header>
+          <main className="h-full w-full overflow-auto">
+            <Preview />
+          </main>
+        </div>
+      )}
     </div>
   );
 }
