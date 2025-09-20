@@ -13,7 +13,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { examples, placeholderApp, type ExampleApp } from "@/lib/weblingo-examples";
-import { Download, Loader2, Sparkles, Terminal, Play, X } from "lucide-react";
+import { Download, Loader2, Sparkles, Terminal, Play, X, BookText } from "lucide-react";
 import React, { useEffect, useState, useTransition } from "react";
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -110,6 +110,12 @@ export function WeblingoPlayground() {
                   ))}
                 </SelectContent>
               </Select>
+              <Button asChild variant="outline" size="sm">
+                <a href="https://weblingo.dev/docs" target="_blank" rel="noopener noreferrer">
+                  <BookText />
+                  Docs
+                </a>
+              </Button>
             <Button variant="outline" size="sm" onClick={handleSuggestCode} disabled={isAiLoading}>
               {isAiLoading ? <Loader2 className="animate-spin" /> : <Sparkles />}
               Suggest
