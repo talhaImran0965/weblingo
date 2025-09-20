@@ -1,0 +1,175 @@
+import { CounterPreview } from "@/components/previews/counter-preview";
+import { TodoPreview } from "@/components/previews/todo-preview";
+import { BlogPreview } from "@/components/previews/blog-preview";
+import { PlaceholderPreview } from "@/components/previews/placeholder-preview";
+
+export type ExampleApp = {
+  id: string;
+  name: string;
+  code: string;
+  component: React.ComponentType;
+};
+
+export const examples: ExampleApp[] = [
+  {
+    id: "counter",
+    name: "Counter",
+    code: `app = $CounterApp
+
+v :: number : count = 0
+
+css {
+  .center { display: grid; place-content: center; text-align: center; gap: 1rem; height: 100%; }
+  .btn { padding: 8px 16px; border-radius: 6px; background: '#4F46E5'; color: white; border: none; cursor: pointer; }
+}
+
+component Counter() {
+  fn inc() { count = count + 1 }
+  return div.class('center') {
+    h2 { text: 'Counter' }
+    p { text: \`Clicked \${count} times\` }
+    button.class('btn').on('click', inc) { text: 'Click me' }
+  }
+}
+
+page home {
+  return main {
+    Counter()
+  }
+}
+
+start { mount: '#app', page: '/' }`,
+    component: CounterPreview,
+  },
+  {
+    id: "todo",
+    name: "To-Do List",
+    code: `app = $TodoApp
+
+v :: array : todos = [
+  { id: 1, text: 'Learn Weblingo', completed: true },
+  { id: 2, text: 'Build an app', completed: false },
+  { id: 3, text: 'Deploy it', completed: false },
+]
+v :: string : newTodo = ''
+
+css {
+  .todo-app { max-width: 400px; margin: 2rem auto; font-family: sans-serif; }
+  .input { width: 100%; padding: 8px; font-size: 1rem; }
+  .todo-item { display: flex; align-items: center; gap: 0.5rem; padding: 8px 0; }
+  .completed { text-decoration: line-through; color: #888; }
+}
+
+component TodoList() {
+  fn handleInput(e) {
+    newTodo = e.target.value
+  }
+
+  fn addTodo(e) {
+    e.preventDefault()
+    if (newTodo.trim() == '') return
+    todos = todos.concat({ id: Date.now(), text: newTodo, completed: false })
+    newTodo = ''
+  }
+
+  fn toggleTodo(id) {
+    todos = todos.map(todo => {
+      if (todo.id == id) {
+        return { ...todo, completed: !todo.completed }
+      }
+      return todo
+    })
+  }
+
+  return div.class('todo-app') {
+    h1 { text: 'My Todos' }
+    form.on('submit', addTodo) {
+      input.class('input').on('input', handleInput).value(newTodo).placeholder('What needs to be done?')
+    }
+    ul {
+      for (todo in todos) {
+        li.class('todo-item').on('click', () => toggleTodo(todo.id)) {
+          span.class(todo.completed ? 'completed' : '') { text: todo.text }
+        }
+      }
+    }
+  }
+}
+
+page home {
+  return TodoList()
+}
+
+start { mount: '#app', page: '/' }`,
+    component: TodoPreview,
+  },
+  {
+    id: "blog",
+    name: "Blog List",
+    code: `app = $BlogList
+
+c :: string : API_BASE = 'https://jsonplaceholder.typicode.com'
+v :: array : posts = []
+v :: boolean : isLoading = true
+
+css {
+  .container { padding: 2rem; }
+  .post { border: 1px solid #eee; padding: 1rem; margin-bottom: 1rem; border-radius: 8px; }
+  .loading { text-align: center; }
+}
+
+fn fetchPosts = async () => {
+  isLoading = true
+  let res = await fetch(API_BASE + '/posts?_limit=5')
+  posts = await res.json()
+  isLoading = false
+}
+
+component PostList() {
+  onMount(fetchPosts)
+
+  return div.class('container') {
+    h1 { text: 'Latest Posts' }
+    if (isLoading) {
+      div.class('loading') { text: 'Loading posts...' }
+    } else {
+      div {
+        for (post in posts) {
+          div.class('post') {
+            h3 { text: post.title }
+            p { text: post.body }
+          }
+        }
+      }
+    }
+  }
+}
+
+page home {
+  return PostList()
+}
+
+start { mount: '#app', page: '/' }`,
+    component: BlogPreview,
+  },
+];
+
+export const placeholderApp: ExampleApp = {
+    id: "placeholder",
+    name: "Custom Code",
+    code: `app = $MyCustomApp
+
+// Your Weblingo code here...
+// We can't render custom code yet.
+// Try selecting an example from the dropdown.
+
+page home {
+  return main {
+    h1 { text: 'Welcome to your custom app!' }
+  }
+}
+
+start { mount: '#app', page: '/' }
+`,
+    component: PlaceholderPreview
+};

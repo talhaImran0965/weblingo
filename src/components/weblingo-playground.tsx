@@ -1,0 +1,142 @@
+"use client";
+
+import { generateCodeSuggestions } from "@/ai/flows/generate-code-suggestions";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { examples, placeholderApp, type ExampleApp } from "@/lib/weblingo-examples";
+import { Download, Loader2, Sparkles, Terminal } from "lucide-react";
+import React, { useEffect, useState, useTransition } from "react";
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+  return debouncedValue;
+}
+
+export function WeblingoPlayground() {
+  const [selectedExample, setSelectedExample] = useState<ExampleApp>(examples[0]);
+  const [code, setCode] = useState<string>(examples[0].code);
+  const [previewComponent, setPreviewComponent] = useState<React.ComponentType | null>(() => examples[0].component);
+  const [isAiLoading, startAiTransition] = useTransition();
+  const { toast } = useToast();
+  const debouncedCode = useDebounce(code, 500);
+
+  useEffect(() => {
+    const matchingExample = examples.find((ex) => ex.code === debouncedCode);
+    if (matchingExample) {
+      setPreviewComponent(() => matchingExample.component);
+      if (selectedExample.id !== matchingExample.id) {
+        setSelectedExample(matchingExample);
+      }
+    } else {
+      setPreviewComponent(() => placeholderApp.component);
+      if (selectedExample.id !== placeholderApp.id) {
+          setSelectedExample(placeholderApp);
+      }
+    }
+  }, [debouncedCode, selectedExample]);
+  
+  const handleExampleChange = (exampleId: string) => {
+    const example = examples.find((ex) => ex.id === exampleId) || placeholderApp;
+    setSelectedExample(example);
+    setCode(example.code);
+  };
+
+  const handleSuggestCode = () => {
+    startAiTransition(async () => {
+      try {
+        const { suggestion } = await generateCodeSuggestions({ codePrefix: code });
+        setCode(prev => prev.trim() + '\n\n' + suggestion);
+      } catch (error) {
+        console.error("AI suggestion failed:", error);
+        toast({
+          variant: "destructive",
+          title: "AI Suggestion Failed",
+          description: "Could not get an AI suggestion. Please try again later.",
+        });
+      }
+    });
+  };
+
+  const handleDownload = () => {
+    const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${selectedExample.name.toLowerCase().replace(' ', '-')}.wb`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+  
+  const Preview = previewComponent;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 h-screen max-h-screen overflow-hidden">
+      <div className="flex flex-col h-screen bg-card border-r">
+        <header className="flex items-center justify-between p-3 border-b shrink-0 h-16">
+          <div className="flex items-center gap-3">
+            <Terminal className="w-7 h-7 text-primary" />
+            <h1 className="text-xl font-semibold">Weblingo Playground</h1>
+          </div>
+          <div className="flex items-center gap-2">
+             <Select value={selectedExample.id === 'placeholder' ? '' : selectedExample.id} onValueChange={handleExampleChange}>
+                <SelectTrigger className="w-[150px] hidden sm:flex">
+                  <SelectValue placeholder="Select Example" />
+                </SelectTrigger>
+                <SelectContent>
+                  {examples.map((ex) => (
+                    <SelectItem key={ex.id} value={ex.id}>
+                      {ex.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            <Button variant="outline" size="sm" onClick={handleSuggestCode} disabled={isAiLoading}>
+              {isAiLoading ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              Suggest
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleDownload}>
+              <Download />
+              Download
+            </Button>
+          </div>
+        </header>
+        <div className="flex-1 relative">
+            <Textarea
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="Write your .wb code here..."
+              className="absolute inset-0 w-full h-full resize-none border-0 rounded-none p-4 font-mono text-sm bg-background focus-visible:ring-0"
+              spellCheck="false"
+            />
+        </div>
+      </div>
+
+      <div className="flex flex-col h-screen bg-muted/30">
+        <header className="flex items-center p-3 border-b shrink-0 bg-card h-16">
+          <h2 className="font-semibold text-lg">Live Preview</h2>
+        </header>
+        <main className="flex-1 relative overflow-auto">
+          {Preview ? <div className="transition-opacity duration-300 animate-in fade-in"><Preview /></div> : <div className="p-8">Select an example to see the preview.</div>}
+        </main>
+      </div>
+    </div>
+  );
+}
