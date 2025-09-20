@@ -114,6 +114,10 @@ export function WeblingoPlayground() {
               {isAiLoading ? <Loader2 className="animate-spin" /> : <Sparkles />}
               Suggest
             </Button>
+            <Button variant="outline" size="sm" onClick={() => setIsPreviewFullScreen(true)}>
+              <Play />
+              Preview
+            </Button>
             <Button variant="outline" size="sm" onClick={handleDownload}>
               <Download />
               Download
@@ -134,10 +138,6 @@ export function WeblingoPlayground() {
       <div className="flex flex-col h-screen bg-muted/30">
         <header className="flex items-center justify-between p-3 border-b shrink-0 bg-card h-16">
           <h2 className="font-semibold text-lg">Live Preview</h2>
-          <Button variant="ghost" size="icon" onClick={() => setIsPreviewFullScreen(true)}>
-            <Play className="h-5 w-5" />
-            <span className="sr-only">Enter fullscreen preview</span>
-          </Button>
         </header>
         <main className="flex-1 relative overflow-auto">
           {Preview ? <div className="transition-opacity duration-300 animate-in fade-in"><Preview /></div> : <div className="p-8">Select an example to see the preview.</div>}
