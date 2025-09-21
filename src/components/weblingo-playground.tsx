@@ -1,14 +1,12 @@
 
 "use client";
 
-import { generateAppFromDescription } from "@/ai/flows/generate-app-from-description";
 import { translateWeblingoToHtml } from "@/ai/flows/translate-weblingo-to-html";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -23,7 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { examples, placeholderApp, type ExampleApp } from "@/lib/weblingo-examples";
-import { Download, Loader2, Sparkles, Terminal, Play, X, BookText } from "lucide-react";
+import { Download, Loader2, Play, X, BookText, Terminal } from "lucide-react";
 import React, { useEffect, useState, useTransition, useMemo } from "react";
 import { CounterPreview } from "@/components/previews/counter-preview";
 import { TodoPreview } from "@/components/previews/todo-preview";
@@ -57,29 +55,22 @@ const CustomHtmlPreview = ({ html }: { html: string }) => {
 export function WeblingoPlayground() {
   const [selectedExample, setSelectedExample] = useState<ExampleApp>(examples[0]);
   const [code, setCode] = useState<string>(examples[0].code);
-  const [isAiLoading, startAiTransition] = useTransition();
   const [isGeneratingPreview, startPreviewGeneration] = useTransition();
   const { toast } = useToast();
   const debouncedCode = useDebounce(code, 500);
   const [isPreviewFullScreen, setIsPreviewFullScreen] = useState(false);
-  const [isSuggestDialogOpen, setSuggestDialogOpen] = useState(false);
-  const [appDescription, setAppDescription] = useState("");
   const [customHtml, setCustomHtml] = useState<string | null>(null);
 
-  const isCustomCode = useMemo(() => {
-    // True if the code doesn't match any of the built-in examples.
-    return !examples.some((ex) => ex.code === code);
-  }, [code]);
-  
-  const isPlaceholderActive = useMemo(() => {
-    // True if the current code is the default placeholder code.
-    return code === placeholderApp.code;
+  const activeApp = useMemo(() => {
+    if (code === placeholderApp.code) return placeholderApp;
+    const example = examples.find((ex) => ex.code === code);
+    return example || placeholderApp;
   }, [code]);
 
+  const isCustomCode = activeApp.id === 'placeholder';
 
   useEffect(() => {
-    // This effect handles preview generation for custom code.
-    if (isCustomCode || isPlaceholderActive) {
+    if (isCustomCode) {
       if (debouncedCode.trim() === '') {
         setCustomHtml(null); // Clear preview if editor is empty
         return;
@@ -99,14 +90,12 @@ export function WeblingoPlayground() {
         }
       });
     } else {
-      // If the code matches a built-in example, clear the custom HTML.
       setCustomHtml(null);
-      const matchingExample = examples.find((ex) => ex.code === debouncedCode);
-      if (matchingExample && selectedExample.id !== matchingExample.id) {
-        setSelectedExample(matchingExample);
+      if (selectedExample.id !== activeApp.id) {
+        setSelectedExample(activeApp);
       }
     }
-  }, [debouncedCode, isCustomCode, isPlaceholderActive, selectedExample.id]);
+  }, [debouncedCode, isCustomCode, activeApp, selectedExample.id, toast]);
 
   const handleExampleChange = (exampleId: string) => {
     const example = [...examples, placeholderApp].find((ex) => ex.id === exampleId) || placeholderApp;
@@ -115,32 +104,12 @@ export function WeblingoPlayground() {
     setCustomHtml(null); // Reset custom HTML when changing examples
   };
 
-  const handleGenerateApp = () => {
-    if (!appDescription.trim()) return;
-    startAiTransition(async () => {
-      try {
-        const { weblingoCode } = await generateAppFromDescription({ appDescription });
-        setCode(weblingoCode);
-        setSelectedExample(placeholderApp); // Switch to custom code mode
-        setSuggestDialogOpen(false);
-        setAppDescription("");
-      } catch (error) {
-        console.error("AI app generation failed:", error);
-        toast({
-          variant: "destructive",
-          title: "AI Generation Failed",
-          description: "Could not generate the app. Please try again later.",
-        });
-      }
-    });
-  };
-
   const handleDownload = () => {
     const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${(isCustomCode || isPlaceholderActive ? placeholderApp.name : selectedExample.name).toLowerCase().replace(/[\s_]/g, '-')}.wb`;
+    link.download = `${activeApp.name.toLowerCase().replace(/[\s_]/g, '-')}.wb`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -148,7 +117,7 @@ export function WeblingoPlayground() {
   };
   
   const getPreviewComponent = () => {
-    if (isCustomCode || isPlaceholderActive) {
+    if (isCustomCode) {
       if (isGeneratingPreview) {
         return <PlaceholderPreview isLoading={true} />;
       }
@@ -157,9 +126,9 @@ export function WeblingoPlayground() {
       }
        return <PlaceholderPreview isLoading={false} />;
     }
-
-    const matchingExample = examples.find(ex => ex.id === selectedExample.id);
-    return matchingExample ? <matchingExample.component /> : <PlaceholderPreview />;
+    
+    const Component = activeApp.component;
+    return <Component />;
   };
 
   const Preview = getPreviewComponent();
@@ -173,7 +142,7 @@ export function WeblingoPlayground() {
             <h1 className="text-xl font-semibold">Weblingo Playground</h1>
           </div>
           <div className="flex items-center gap-2">
-             <Select value={isCustomCode || isPlaceholderActive ? 'placeholder' : selectedExample.id} onValueChange={handleExampleChange}>
+             <Select value={activeApp.id} onValueChange={handleExampleChange}>
                 <SelectTrigger className="w-[150px] hidden sm:flex">
                   <SelectValue placeholder="Select Example" />
                 </SelectTrigger>
@@ -203,39 +172,9 @@ export function WeblingoPlayground() {
                   <div className="grid gap-4 py-4">
                     <p>1. Select an example from the dropdown to see how it works.</p>
                     <p>2. Edit the code in the text area. The live preview for custom code is generated by an AI and will update automatically as you type.</p>
-                    <p>3. Click the <Sparkles className="inline-block h-4 w-4" /> button to generate an app from a description.</p>
-                    <p>4. Click the <Play className="inline-block h-4 w-4" /> button to see a fullscreen preview.</p>
-                    <p>5. Click the <Download className="inline-block h-4 w-4" /> button to download your code.</p>
+                    <p>3. Click the <Play className="inline-block h-4 w-4" /> button to see a fullscreen preview.</p>
+                    <p>4. Click the <Download className="inline-block h-4 w-4" /> button to download your code.</p>
                   </div>
-                </DialogContent>
-              </Dialog>
-              <Dialog open={isSuggestDialogOpen} onOpenChange={setSuggestDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="sm">
-                    <Sparkles />
-                    Suggest
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle>Generate App from Description</DialogTitle>
-                    <DialogDescription>
-                      Describe the application you want to build, and the AI will generate the Weblingo code for you.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                    <Textarea
-                      value={appDescription}
-                      onChange={(e) => setAppDescription(e.target.value)}
-                      placeholder="e.g., 'A simple weather app that shows the current temperature for a city.'"
-                      className="min-h-[100px]"
-                    />
-                  </div>
-                  <DialogFooter>
-                    <Button onClick={handleGenerateApp} disabled={isAiLoading || !appDescription.trim()}>
-                      {isAiLoading ? <Loader2 className="animate-spin" /> : "Generate"}
-                    </Button>
-                  </DialogFooter>
                 </DialogContent>
               </Dialog>
             <Button variant="outline" size="sm" onClick={() => setIsPreviewFullScreen(true)}>
