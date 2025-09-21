@@ -1,7 +1,23 @@
 {
-  "name": "nextn",
-  "version": "0.1.0",
+  "name": "weblingo",
+  "version": "5.1.0",
+  "main": "main.js",
+  "author": "Weblingo",
+  "description": "A coding IDE",
+  "license": "MIT",
   "private": true,
+  "build": {
+    "appId": "com.weblingo.app",
+    "productName": "weblingo",
+    "copyright": "Copyright © 2025 Weblingo",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    }
+  },
   "scripts": {
     "dev": "next dev --turbopack -p 9002",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
