@@ -67,13 +67,21 @@ export function WeblingoPlayground() {
   const [customHtml, setCustomHtml] = useState<string | null>(null);
 
   const isCustomCode = useMemo(() => {
+    // True if the code doesn't match any of the built-in examples.
     return !examples.some((ex) => ex.code === code);
   }, [code]);
+  
+  const isPlaceholderActive = useMemo(() => {
+    // True if the current code is the default placeholder code.
+    return code === placeholderApp.code;
+  }, [code]);
+
 
   useEffect(() => {
-    if (isCustomCode) {
-      if (debouncedCode.trim() === placeholderApp.code.trim() || debouncedCode.trim() === '') {
-        setCustomHtml(null);
+    // This effect handles preview generation for custom code.
+    if (isCustomCode || isPlaceholderActive) {
+      if (debouncedCode.trim() === '') {
+        setCustomHtml(null); // Clear preview if editor is empty
         return;
       }
       startPreviewGeneration(async () => {
@@ -82,25 +90,29 @@ export function WeblingoPlayground() {
           setCustomHtml(html);
         } catch (error) {
           console.error("AI preview generation failed:", error);
+          toast({
+            variant: "destructive",
+            title: "Preview Failed",
+            description: "Could not generate the preview from your code.",
+          });
           setCustomHtml("<p>Failed to generate preview.</p>");
         }
       });
     } else {
+      // If the code matches a built-in example, clear the custom HTML.
       setCustomHtml(null);
       const matchingExample = examples.find((ex) => ex.code === debouncedCode);
       if (matchingExample && selectedExample.id !== matchingExample.id) {
         setSelectedExample(matchingExample);
       }
     }
-  }, [debouncedCode, isCustomCode, selectedExample.id]);
+  }, [debouncedCode, isCustomCode, isPlaceholderActive, selectedExample.id]);
 
   const handleExampleChange = (exampleId: string) => {
     const example = [...examples, placeholderApp].find((ex) => ex.id === exampleId) || placeholderApp;
     setSelectedExample(example);
     setCode(example.code);
-    if (example.id === 'placeholder') {
-        setCustomHtml(null);
-    }
+    setCustomHtml(null); // Reset custom HTML when changing examples
   };
 
   const handleGenerateApp = () => {
@@ -109,9 +121,9 @@ export function WeblingoPlayground() {
       try {
         const { weblingoCode } = await generateAppFromDescription({ appDescription });
         setCode(weblingoCode);
+        setSelectedExample(placeholderApp); // Switch to custom code mode
         setSuggestDialogOpen(false);
         setAppDescription("");
-        setSelectedExample(placeholderApp);
       } catch (error) {
         console.error("AI app generation failed:", error);
         toast({
@@ -128,7 +140,7 @@ export function WeblingoPlayground() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${selectedExample.name.toLowerCase().replace(' ', '-')}.wb`;
+    link.download = `${(isCustomCode || isPlaceholderActive ? placeholderApp.name : selectedExample.name).toLowerCase().replace(/[\s_]/g, '-')}.wb`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -136,7 +148,7 @@ export function WeblingoPlayground() {
   };
   
   const getPreviewComponent = () => {
-    if (isCustomCode) {
+    if (isCustomCode || isPlaceholderActive) {
       if (isGeneratingPreview) {
         return <PlaceholderPreview isLoading={true} />;
       }
@@ -145,7 +157,8 @@ export function WeblingoPlayground() {
       }
        return <PlaceholderPreview isLoading={false} />;
     }
-    const matchingExample = examples.find(ex => ex.code === code);
+
+    const matchingExample = examples.find(ex => ex.id === selectedExample.id);
     return matchingExample ? <matchingExample.component /> : <PlaceholderPreview />;
   };
 
@@ -160,16 +173,17 @@ export function WeblingoPlayground() {
             <h1 className="text-xl font-semibold">Weblingo Playground</h1>
           </div>
           <div className="flex items-center gap-2">
-             <Select value={isCustomCode ? 'placeholder' : selectedExample.id} onValueChange={handleExampleChange}>
+             <Select value={isCustomCode || isPlaceholderActive ? 'placeholder' : selectedExample.id} onValueChange={handleExampleChange}>
                 <SelectTrigger className="w-[150px] hidden sm:flex">
                   <SelectValue placeholder="Select Example" />
                 </SelectTrigger>
                 <SelectContent>
-                  {[...examples, placeholderApp].map((ex) => (
+                  {examples.map((ex) => (
                     <SelectItem key={ex.id} value={ex.id}>
                       {ex.name}
                     </SelectItem>
                   ))}
+                  <SelectItem value={placeholderApp.id}>{placeholderApp.name}</SelectItem>
                 </SelectContent>
               </Select>
               <Dialog>
@@ -188,7 +202,7 @@ export function WeblingoPlayground() {
                   </DialogHeader>
                   <div className="grid gap-4 py-4">
                     <p>1. Select an example from the dropdown to see how it works.</p>
-                    <p>2. Edit the code in the text area. The live preview will update automatically.</p>
+                    <p>2. Edit the code in the text area. The live preview for custom code is generated by an AI and will update automatically as you type.</p>
                     <p>3. Click the <Sparkles className="inline-block h-4 w-4" /> button to generate an app from a description.</p>
                     <p>4. Click the <Play className="inline-block h-4 w-4" /> button to see a fullscreen preview.</p>
                     <p>5. Click the <Download className="inline-block h-4 w-4" /> button to download your code.</p>
