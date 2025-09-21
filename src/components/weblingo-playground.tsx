@@ -62,9 +62,7 @@ export function WeblingoPlayground() {
         setSelectedExample(matchingExample);
       }
     } else {
-      // For custom code, we'll try to render a default component or a combination
-      // For this example, we will just show the CounterPreview as a stand-in for a real interpreter.
-      setPreviewComponent(() => CounterPreview);
+      setPreviewComponent(() => PlaceholderPreview);
       if (selectedExample.id !== placeholderApp.id) {
           setSelectedExample(placeholderApp);
       }
