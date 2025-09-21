@@ -95,7 +95,7 @@ export function WeblingoPlayground() {
   }, [debouncedCode, isCustomCode, selectedExample.id]);
 
   const handleExampleChange = (exampleId: string) => {
-    const example = examples.find((ex) => ex.id === exampleId) || placeholderApp;
+    const example = [...examples, placeholderApp].find((ex) => ex.id === exampleId) || placeholderApp;
     setSelectedExample(example);
     setCode(example.code);
     if (example.id === 'placeholder') {
@@ -165,7 +165,7 @@ export function WeblingoPlayground() {
                   <SelectValue placeholder="Select Example" />
                 </SelectTrigger>
                 <SelectContent>
-                  {examples.map((ex) => (
+                  {[...examples, placeholderApp].map((ex) => (
                     <SelectItem key={ex.id} value={ex.id}>
                       {ex.name}
                     </SelectItem>
