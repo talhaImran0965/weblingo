@@ -21,7 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { examples, placeholderApp, type ExampleApp } from "@/lib/weblingo-examples";
-import { Download, Loader2, Play, X, BookText, Terminal } from "lucide-react";
+import { Download, Play, X, BookText, Terminal } from "lucide-react";
 import React, { useEffect, useState, useTransition, useMemo } from "react";
 import { CounterPreview } from "@/components/previews/counter-preview";
 import { TodoPreview } from "@/components/previews/todo-preview";
@@ -130,7 +130,7 @@ export function WeblingoPlayground() {
       if (customHtml) {
         return <CustomHtmlPreview html={customHtml} />;
       }
-      // Otherwise, show the default component for the custom code example (ProfileCard)
+      // Otherwise, show the default component for the custom code example
       const Component = activeApp.component;
       return <Component />;
     }
@@ -199,30 +199,30 @@ export function WeblingoPlayground() {
                         <h3 className="font-semibold text-lg">Writing Weblingo</h3>
                         <p>Weblingo has three main parts:</p>
                         <div className="p-3 bg-muted rounded-md">
-                            <h4 className="font-semibold">`wl { ... }` - Weblingo Logic (JavaScript-like)</h4>
+                            <h4 className="font-semibold">{'`wl { ... }`'} - Weblingo Logic (JavaScript-like)</h4>
                             <p className="mt-1">Define your state and functions here.</p>
                             <code className="block bg-background p-2 rounded-md mt-2 text-xs">
                                 v :: number : count = 0<br/>
-                                fn inc() &#123; count = count + 1 &#125;
+                                fn inc() {'{'} count = count + 1 {'}'}
                             </code>
                         </div>
                         <div className="p-3 bg-muted rounded-md">
-                            <h4 className="font-semibold">`ws { ... }` - Weblingo Styles (CSS-like)</h4>
+                            <h4 className="font-semibold">{'`ws { ... }`'} - Weblingo Styles (CSS-like)</h4>
                             <p className="mt-1">Define your component styles.</p>
                             <code className="block bg-background p-2 rounded-md mt-2 text-xs">
-                                .center &#123; text-align: center; &#125;
+                                .center {'{'} text-align: center; {'}'}
                             </code>
                         </div>
                         <div className="p-3 bg-muted rounded-md">
-                            <h4 className="font-semibold">`component Name() { ... }` - UI Structure (HTML-like)</h4>
+                            <h4 className="font-semibold">{'`component Name() { ... }`'} - UI Structure (HTML-like)</h4>
                             <p className="mt-1">Define your UI structure using HTML-like tags.</p>
                             <code className="block bg-background p-2 rounded-md mt-2 text-xs">
-                                component Counter() &#123;<br/>
-                                &nbsp;&nbsp;return div.class('center') &#123;<br/>
-                                &nbsp;&nbsp;&nbsp;&nbsp;p &#123; text: `Count: $\{count}` &#125;<br/>
-                                &nbsp;&nbsp;&nbsp;&nbsp;button.on('click', inc) &#123; text: 'Click' &#125;<br/>
-                                &nbsp;&nbsp;&#125;<br/>
-                                &#125;
+                                {'component Counter() {'}<br/>
+                                &nbsp;&nbsp;{'return div.class(\'center\') {'}<br/>
+                                &nbsp;&nbsp;&nbsp;&nbsp;{'p { text: `Count: ${count}` }'}<br/>
+                                &nbsp;&nbsp;&nbsp;&nbsp;{'button.on(\'click\', inc) { text: \'Click\' }'}<br/>
+                                &nbsp;&nbsp;{'}'}<br/>
+                                {'}'}
                             </code>
                         </div>
                     </div>
