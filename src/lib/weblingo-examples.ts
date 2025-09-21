@@ -2,6 +2,7 @@ import { CounterPreview } from "@/components/previews/counter-preview";
 import { TodoPreview } from "@/components/previews/todo-preview";
 import { BlogPreview } from "@/components/previews/blog-preview";
 import { PlaceholderPreview } from "@/components/previews/placeholder-preview";
+import { CalculatorPreview } from "@/components/previews/calculator-preview";
 
 export type ExampleApp = {
   id: string;
@@ -158,6 +159,81 @@ page home {
 start { mount: '#app', page: '/' }`,
     component: BlogPreview,
   },
+  {
+    id: "calculator",
+    name: "Calculator",
+    code: `app = $CalculatorApp
+
+wl {
+  v :: string : input = ""
+  v :: string : result = ""
+
+  fn handleButton(value) {
+    input = input + value
+  }
+
+  fn calculate() {
+    // This is a simplified eval. In a real app, use a safe math library.
+    try {
+      result = eval(input)
+    } catch (e) {
+      result = "Error"
+    }
+  }
+
+  fn clear() {
+    input = ""
+    result = ""
+  }
+}
+
+ws {
+  .calculator { width: 250px; margin: 2rem auto; border: 1px solid #ccc; border-radius: 8px; padding: 1rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+  .display { background: #f0f0f0; padding: 10px; border-radius: 4px; text-align: right; font-size: 1.5rem; min-height: 50px; }
+  .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 1rem; }
+  .btn { padding: 15px; font-size: 1rem; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; }
+  .btn:hover { background: #e0e0e0; }
+  .operator { background: #f0ad4e; color: white; }
+  .equal { background: #5cb85c; color: white; grid-column: span 2; }
+}
+
+component Calculator() {
+  return div.class('calculator') {
+    div.class('display') { text: input || "0" }
+    div.class('buttons') {
+      button.class('btn').on('click', () => handleButton('7')) { text: '7' }
+      button.class('btn').on('click', () => handleButton('8')) { text: '8' }
+      button.class('btn').on('click', () => handleButton('9')) { text: '9' }
+      button.class('btn operator').on('click', () => handleButton('/')) { text: '/' }
+      
+      button.class('btn').on('click', () => handleButton('4')) { text: '4' }
+      button.class('btn').on('click', () => handleButton('5')) { text: '5' }
+      button.class('btn').on('click', () => handleButton('6')) { text: '6' }
+      button.class('btn operator').on('click', () => handleButton('*')) { text: '*' }
+
+      button.class('btn').on('click', () => handleButton('1')) { text: '1' }
+      button.class('btn').on('click', () => handleButton('2')) { text: '2' }
+      button.class('btn').on('click', () => handleButton('3')) { text: '3' }
+      button.class('btn operator').on('click', () => handleButton('-')) { text: '-' }
+
+      button.class('btn').on('click', () => handleButton('0')) { text: '0' }
+      button.class('btn').on('click', () => handleButton('.')) { text: '.' }
+      button.class('btn operator').on('click', () => handleButton('+')) { text: '+' }
+      button.class('btn').on('click', clear) { text: 'C' }
+
+      button.class('btn equal').on('click', calculate) { text: '=' }
+    }
+  }
+}
+
+page home {
+  return Calculator()
+}
+
+start { mount: '#app', page: '/' }
+`,
+    component: CalculatorPreview,
+  }
 ];
 
 export const placeholderApp: ExampleApp = {
