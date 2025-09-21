@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -43,7 +44,7 @@ const generateAppPrompt = ai.definePrompt({
 
   Weblingo has a specific structure:
   - \`ws { ... }\` for Weblingo Styles (CSS).
-  - \`wl { ... }\` for Weblingo Logic (JavaScript), where you define variables and functions.
+  - \`wl { ... }\` for Weblingo Logic (JavaScript).
   - \`embed.<lang> { ... }\` for embedding other languages like json, ruby, etc.
   - Component and page definitions for the UI structure.
 
