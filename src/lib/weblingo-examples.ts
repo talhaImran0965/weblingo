@@ -16,15 +16,17 @@ export const examples: ExampleApp[] = [
     name: "Counter",
     code: `app = $CounterApp
 
-v :: number : count = 0
+wl {
+  v :: number : count = 0
+  fn inc() { count = count + 1 }
+}
 
-css {
+ws {
   .center { display: grid; place-content: center; text-align: center; gap: 1rem; height: 100%; }
   .btn { padding: 8px 16px; border-radius: 6px; background: '#4F46E5'; color: white; border: none; cursor: pointer; }
 }
 
 component Counter() {
-  fn inc() { count = count + 1 }
   return div.class('center') {
     h2 { text: 'Counter' }
     p { text: \`Clicked \${count} times\` }
@@ -46,21 +48,14 @@ start { mount: '#app', page: '/' }`,
     name: "To-Do List",
     code: `app = $TodoApp
 
-v :: array : todos = [
-  { id: 1, text: 'Learn Weblingo', completed: true },
-  { id: 2, text: 'Build an app', completed: false },
-  { id: 3, text: 'Deploy it', completed: false },
-]
-v :: string : newTodo = ''
+wl {
+  v :: array : todos = [
+    { id: 1, text: 'Learn Weblingo', completed: true },
+    { id: 2, text: 'Build an app', completed: false },
+    { id: 3, text: 'Deploy it', completed: false },
+  ]
+  v :: string : newTodo = ''
 
-css {
-  .todo-app { max-width: 400px; margin: 2rem auto; font-family: sans-serif; }
-  .input { width: 100%; padding: 8px; font-size: 1rem; }
-  .todo-item { display: flex; align-items: center; gap: 0.5rem; padding: 8px 0; }
-  .completed { text-decoration: line-through; color: #888; }
-}
-
-component TodoList() {
   fn handleInput(e) {
     newTodo = e.target.value
   }
@@ -80,7 +75,16 @@ component TodoList() {
       return todo
     })
   }
+}
 
+ws {
+  .todo-app { max-width: 400px; margin: 2rem auto; font-family: sans-serif; }
+  .input { width: 100%; padding: 8px; font-size: 1rem; }
+  .todo-item { display: flex; align-items: center; gap: 0.5rem; padding: 8px 0; }
+  .completed { text-decoration: line-through; color: #888; }
+}
+
+component TodoList() {
   return div.class('todo-app') {
     h1 { text: 'My Todos' }
     form.on('submit', addTodo) {
@@ -108,21 +112,23 @@ start { mount: '#app', page: '/' }`,
     name: "Blog List",
     code: `app = $BlogList
 
-c :: string : API_BASE = 'https://jsonplaceholder.typicode.com'
-v :: array : posts = []
-v :: boolean : isLoading = true
+wl {
+  c :: string : API_BASE = 'https://jsonplaceholder.typicode.com'
+  v :: array : posts = []
+  v :: boolean : isLoading = true
 
-css {
+  fn fetchPosts = async () => {
+    isLoading = true
+    let res = await fetch(API_BASE + '/posts?_limit=5')
+    posts = await res.json()
+    isLoading = false
+  }
+}
+
+ws {
   .container { padding: 2rem; }
   .post { border: 1px solid #eee; padding: 1rem; margin-bottom: 1rem; border-radius: 8px; }
   .loading { text-align: center; }
-}
-
-fn fetchPosts = async () => {
-  isLoading = true
-  let res = await fetch(API_BASE + '/posts?_limit=5')
-  posts = await res.json()
-  isLoading = false
 }
 
 component PostList() {

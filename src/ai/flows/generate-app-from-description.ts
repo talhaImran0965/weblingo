@@ -41,6 +41,12 @@ const generateAppPrompt = ai.definePrompt({
   output: {schema: GenerateAppFromDescriptionOutputSchema},
   prompt: `You are an expert Weblingo code generator. Weblingo is a small interpreted, web-first domain specific language for building single-file web apps. You will generate Weblingo code based on the user's description of the app they want to build. Make sure the code is valid and runnable.
 
+  Weblingo has a specific structure:
+  - \`ws { ... }\` for Weblingo Styles (CSS).
+  - \`wl { ... }\` for Weblingo Logic (JavaScript), where you define variables and functions.
+  - \`embed.<lang> { ... }\` for embedding other languages like json, ruby, etc.
+  - Component and page definitions for the UI structure.
+
   Here is the description of the app:
   {{appDescription}}`,
 });

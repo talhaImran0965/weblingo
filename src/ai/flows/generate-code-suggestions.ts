@@ -39,7 +39,12 @@ const prompt = ai.definePrompt({
   name: 'generateCodeSuggestionsPrompt',
   input: {schema: GenerateCodeSuggestionsInputSchema},
   output: {schema: GenerateCodeSuggestionsOutputSchema},
-  prompt: `You are an expert Weblingo code assistant.  The user is typing the following code:\n\n{{codePrefix}}\n\nSuggest the most likely valid Weblingo code snippet to follow, completing the statement or suggesting a new one.  Be brief.  Do not include comments. Only generate code, do not include explanations.`,
+  prompt: `You are an expert Weblingo code assistant. The user is typing the following code:\n\n{{codePrefix}}\n\nSuggest the most likely valid Weblingo code snippet to follow, completing the statement or suggesting a new one.  Be brief.  Do not include comments. Only generate code, do not include explanations.
+
+  Remember the Weblingo syntax:
+  - \`ws { ... }\` for Weblingo Styles (CSS).
+  - \`wl { ... }\` for Weblingo Logic (JavaScript).
+  - \`embed.<lang> { ... }\` for embedding other languages.`,
 });
 
 const generateCodeSuggestionsFlow = ai.defineFlow(
