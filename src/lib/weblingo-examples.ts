@@ -163,16 +163,62 @@ start { mount: '#app', page: '/' }`,
 export const placeholderApp: ExampleApp = {
     id: "placeholder",
     name: "Custom Code",
-    code: `app = $MyCustomApp
+    code: `app = $ProfileCardApp
 
-// Your Weblingo code here...
-// We can't render custom code yet.
-// Try selecting an example from the dropdown.
+wl {
+  v :: object : user = {
+    name: 'Alex Doe',
+    title: 'Software Engineer',
+    avatar: 'https://picsum.photos/seed/p/120/120',
+    bio: 'Loves coding, hiking, and exploring new technologies.'
+  }
+}
+
+ws {
+  .profile-card {
+    font-family: sans-serif;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 320px;
+    margin: 2rem auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    text-align: center;
+  }
+  .avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    margin-bottom: 16px;
+  }
+  .name {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+  }
+  .title {
+    font-size: 1rem;
+    color: #555;
+    margin-top: 4px;
+  }
+  .bio {
+    font-size: 0.9rem;
+    color: #777;
+    margin-top: 16px;
+  }
+}
+
+component ProfileCard() {
+  return div.class('profile-card') {
+    img.class('avatar').src(user.avatar)
+    h2.class('name') { text: user.name }
+    p.class('title') { text: user.title }
+    p.class('bio') { text: user.bio }
+  }
+}
 
 page home {
-  return main {
-    h1 { text: 'Welcome to your custom app!' }
-  }
+  return ProfileCard()
 }
 
 start { mount: '#app', page: '/' }
