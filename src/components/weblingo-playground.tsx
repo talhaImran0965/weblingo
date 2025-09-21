@@ -2,6 +2,7 @@
 "use client";
 
 import { generateAppFromDescription } from "@/ai/flows/generate-app-from-description";
+import { translateWeblingoToHtml } from "@/ai/flows/translate-weblingo-to-html";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,12 +24,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { examples, placeholderApp, type ExampleApp } from "@/lib/weblingo-examples";
 import { Download, Loader2, Sparkles, Terminal, Play, X, BookText } from "lucide-react";
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition, useMemo } from "react";
 import { CounterPreview } from "@/components/previews/counter-preview";
 import { TodoPreview } from "@/components/previews/todo-preview";
 import { BlogPreview } from "@/components/previews/blog-preview";
 import { PlaceholderPreview } from "@/components/previews/placeholder-preview";
-
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
@@ -43,36 +43,64 @@ function useDebounce<T>(value: T, delay: number): T {
   return debouncedValue;
 }
 
+const CustomHtmlPreview = ({ html }: { html: string }) => {
+  return (
+    <iframe
+      srcDoc={html}
+      title="Custom Preview"
+      sandbox="allow-scripts allow-same-origin"
+      className="w-full h-full border-0"
+    />
+  );
+};
+
 export function WeblingoPlayground() {
   const [selectedExample, setSelectedExample] = useState<ExampleApp>(examples[0]);
   const [code, setCode] = useState<string>(examples[0].code);
-  const [previewComponent, setPreviewComponent] = useState<React.ComponentType | null>(() => examples[0].component);
   const [isAiLoading, startAiTransition] = useTransition();
+  const [isGeneratingPreview, startPreviewGeneration] = useTransition();
   const { toast } = useToast();
   const debouncedCode = useDebounce(code, 500);
   const [isPreviewFullScreen, setIsPreviewFullScreen] = useState(false);
   const [isSuggestDialogOpen, setSuggestDialogOpen] = useState(false);
   const [appDescription, setAppDescription] = useState("");
+  const [customHtml, setCustomHtml] = useState<string | null>(null);
+
+  const isCustomCode = useMemo(() => {
+    return !examples.some((ex) => ex.code === code);
+  }, [code]);
 
   useEffect(() => {
-    const matchingExample = examples.find((ex) => ex.code === debouncedCode);
-    if (matchingExample) {
-      setPreviewComponent(() => matchingExample.component);
-      if (selectedExample.id !== matchingExample.id) {
+    if (isCustomCode) {
+      if (debouncedCode.trim() === placeholderApp.code.trim() || debouncedCode.trim() === '') {
+        setCustomHtml(null);
+        return;
+      }
+      startPreviewGeneration(async () => {
+        try {
+          const { html } = await translateWeblingoToHtml({ code: debouncedCode });
+          setCustomHtml(html);
+        } catch (error) {
+          console.error("AI preview generation failed:", error);
+          setCustomHtml("<p>Failed to generate preview.</p>");
+        }
+      });
+    } else {
+      setCustomHtml(null);
+      const matchingExample = examples.find((ex) => ex.code === debouncedCode);
+      if (matchingExample && selectedExample.id !== matchingExample.id) {
         setSelectedExample(matchingExample);
       }
-    } else {
-      setPreviewComponent(() => PlaceholderPreview);
-      if (selectedExample.id !== placeholderApp.id) {
-          setSelectedExample(placeholderApp);
-      }
     }
-  }, [debouncedCode, selectedExample]);
-  
+  }, [debouncedCode, isCustomCode, selectedExample.id]);
+
   const handleExampleChange = (exampleId: string) => {
     const example = examples.find((ex) => ex.id === exampleId) || placeholderApp;
     setSelectedExample(example);
     setCode(example.code);
+    if (example.id === 'placeholder') {
+        setCustomHtml(null);
+    }
   };
 
   const handleGenerateApp = () => {
@@ -83,6 +111,7 @@ export function WeblingoPlayground() {
         setCode(weblingoCode);
         setSuggestDialogOpen(false);
         setAppDescription("");
+        setSelectedExample(placeholderApp);
       } catch (error) {
         console.error("AI app generation failed:", error);
         toast({
@@ -106,7 +135,21 @@ export function WeblingoPlayground() {
     URL.revokeObjectURL(url);
   };
   
-  const Preview = previewComponent;
+  const getPreviewComponent = () => {
+    if (isCustomCode) {
+      if (isGeneratingPreview) {
+        return <PlaceholderPreview isLoading={true} />;
+      }
+      if (customHtml) {
+        return <CustomHtmlPreview html={customHtml} />;
+      }
+       return <PlaceholderPreview isLoading={false} />;
+    }
+    const matchingExample = examples.find(ex => ex.code === code);
+    return matchingExample ? <matchingExample.component /> : <PlaceholderPreview />;
+  };
+
+  const Preview = getPreviewComponent();
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 h-screen max-h-screen overflow-hidden">
@@ -117,7 +160,7 @@ export function WeblingoPlayground() {
             <h1 className="text-xl font-semibold">Weblingo Playground</h1>
           </div>
           <div className="flex items-center gap-2">
-             <Select value={selectedExample.id === 'placeholder' ? '' : selectedExample.id} onValueChange={handleExampleChange}>
+             <Select value={isCustomCode ? 'placeholder' : selectedExample.id} onValueChange={handleExampleChange}>
                 <SelectTrigger className="w-[150px] hidden sm:flex">
                   <SelectValue placeholder="Select Example" />
                 </SelectTrigger>
@@ -207,11 +250,11 @@ export function WeblingoPlayground() {
           <h2 className="font-semibold text-lg">Live Preview</h2>
         </header>
         <main className="flex-1 relative overflow-auto">
-          {Preview ? <div className="transition-opacity duration-300 animate-in fade-in"><Preview /></div> : <div className="p-8">Select an example to see the preview.</div>}
+          <div className="w-full h-full transition-opacity duration-300 animate-in fade-in">{Preview}</div>
         </main>
       </div>
       
-      {isPreviewFullScreen && Preview && (
+      {isPreviewFullScreen && (
         <div className="fixed inset-0 z-50 bg-background animate-in fade-in">
           <header className="absolute top-0 right-0 p-2">
             <Button variant="ghost" size="icon" onClick={() => setIsPreviewFullScreen(false)}>
@@ -220,7 +263,7 @@ export function WeblingoPlayground() {
             </Button>
           </header>
           <main className="h-full w-full overflow-auto">
-            <Preview />
+            {Preview}
           </main>
         </div>
       )}
