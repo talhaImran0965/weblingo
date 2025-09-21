@@ -1,12 +1,13 @@
 
 "use client";
 
-import { generateCodeSuggestions } from "@/ai/flows/generate-code-suggestions";
+import { generateAppFromDescription } from "@/ai/flows/generate-app-from-description";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -45,6 +46,8 @@ export function WeblingoPlayground() {
   const { toast } = useToast();
   const debouncedCode = useDebounce(code, 500);
   const [isPreviewFullScreen, setIsPreviewFullScreen] = useState(false);
+  const [isSuggestDialogOpen, setSuggestDialogOpen] = useState(false);
+  const [appDescription, setAppDescription] = useState("");
 
   useEffect(() => {
     const matchingExample = examples.find((ex) => ex.code === debouncedCode);
@@ -67,17 +70,20 @@ export function WeblingoPlayground() {
     setCode(example.code);
   };
 
-  const handleSuggestCode = () => {
+  const handleGenerateApp = () => {
+    if (!appDescription.trim()) return;
     startAiTransition(async () => {
       try {
-        const { suggestion } = await generateCodeSuggestions({ codePrefix: code });
-        setCode(prev => prev.trim() + '\n\n' + suggestion);
+        const { weblingoCode } = await generateAppFromDescription({ appDescription });
+        setCode(weblingoCode);
+        setSuggestDialogOpen(false);
+        setAppDescription("");
       } catch (error) {
-        console.error("AI suggestion failed:", error);
+        console.error("AI app generation failed:", error);
         toast({
           variant: "destructive",
-          title: "AI Suggestion Failed",
-          description: "Could not get an AI suggestion. Please try again later.",
+          title: "AI Generation Failed",
+          description: "Could not generate the app. Please try again later.",
         });
       }
     });
@@ -135,16 +141,41 @@ export function WeblingoPlayground() {
                   <div className="grid gap-4 py-4">
                     <p>1. Select an example from the dropdown to see how it works.</p>
                     <p>2. Edit the code in the text area. The live preview will update automatically.</p>
-                    <p>3. Click the <Sparkles className="inline-block h-4 w-4" /> button to get AI-powered code suggestions.</p>
+                    <p>3. Click the <Sparkles className="inline-block h-4 w-4" /> button to generate an app from a description.</p>
                     <p>4. Click the <Play className="inline-block h-4 w-4" /> button to see a fullscreen preview.</p>
                     <p>5. Click the <Download className="inline-block h-4 w-4" /> button to download your code.</p>
                   </div>
                 </DialogContent>
               </Dialog>
-            <Button variant="outline" size="sm" onClick={handleSuggestCode} disabled={isAiLoading}>
-              {isAiLoading ? <Loader2 className="animate-spin" /> : <Sparkles />}
-              Suggest
-            </Button>
+              <Dialog open={isSuggestDialogOpen} onOpenChange={setSuggestDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <Sparkles />
+                    Suggest
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Generate App from Description</DialogTitle>
+                    <DialogDescription>
+                      Describe the application you want to build, and the AI will generate the Weblingo code for you.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <Textarea
+                      value={appDescription}
+                      onChange={(e) => setAppDescription(e.target.value)}
+                      placeholder="e.g., 'A simple weather app that shows the current temperature for a city.'"
+                      className="min-h-[100px]"
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button onClick={handleGenerateApp} disabled={isAiLoading || !appDescription.trim()}>
+                      {isAiLoading ? <Loader2 className="animate-spin" /> : "Generate"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             <Button variant="outline" size="sm" onClick={() => setIsPreviewFullScreen(true)}>
               <Play />
               Preview
