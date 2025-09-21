@@ -24,6 +24,11 @@ import { useToast } from "@/hooks/use-toast";
 import { examples, placeholderApp, type ExampleApp } from "@/lib/weblingo-examples";
 import { Download, Loader2, Sparkles, Terminal, Play, X, BookText } from "lucide-react";
 import React, { useEffect, useState, useTransition } from "react";
+import { CounterPreview } from "@/components/previews/counter-preview";
+import { TodoPreview } from "@/components/previews/todo-preview";
+import { BlogPreview } from "@/components/previews/blog-preview";
+import { PlaceholderPreview } from "@/components/previews/placeholder-preview";
+
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
@@ -57,7 +62,9 @@ export function WeblingoPlayground() {
         setSelectedExample(matchingExample);
       }
     } else {
-      setPreviewComponent(() => placeholderApp.component);
+      // For custom code, we'll try to render a default component or a combination
+      // For this example, we will just show the CounterPreview as a stand-in for a real interpreter.
+      setPreviewComponent(() => CounterPreview);
       if (selectedExample.id !== placeholderApp.id) {
           setSelectedExample(placeholderApp);
       }
